@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="default">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trường Mầm Non 1 - AI Emotion Master Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Nunito:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        /* ===== RESET & VARIABLES ===== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --pink: #FF6B9D;
+            --teal: #00C9A7;
+            --yellow: #FFD93D;
+            --purple: #A855F7;
+            --blue: #3B82F6;
+            --orange: #F97316;
+            --red: #EF4444;
+            --glass: rgba(255, 255, 255, 0.88);
+            --glass-solid: rgba(255, 255, 255, 0.97);
+            --dark: #1E293B;
+            --mid: #475569;
+            --light-bg: #F0F9FF;
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --shadow-mid: 0 16px 48px rgba(0, 0, 0, 0.12);
+            --shadow-strong: 0 24px 64px rgba(0, 0, 0, 0.18);
+            --radius: 28px;
+            --radius-sm: 16px;
+            --grad-bg: linear-gradient(135deg, #FFF0FB 0%, #E0F7FF 40%, #FFF7E0 70%, #F0FFE0 100%);
+            --grad-primary: linear-gradient(135deg, #FF6B9D, #FF9A5C);
+            --grad-teal: linear-gradient(135deg, #00C9A7, #00A8E8);
+        }
+
+        [data-theme="dark"] {
+            --glass: rgba(15, 23, 42, 0.85);
+            --glass-solid: rgba(15, 23, 42, 0.97);
+            --dark: #F1F5F9;
+            --mid: #94A3B8;
+            --light-bg: #0F172A;
+            --grad-bg: linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #0F172A 100%);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-mid: 0 16px 48px rgba(0, 0, 0, 0.5);
+        }
+
+        [data-theme="kids"] {
+            --pink: #FF9F43;
+            --teal: #54A0FF;
+            --yellow: #1DD1A1;
+            --grad-bg: linear-gradient(135deg, #FFF9E0, #E0FFEF, #E0F0FF, #FFE0F9);
+        }
+
+        [data-theme="rainbow"] {
+            --grad-bg: linear-gradient(135deg, #FFD6E7, #FFECB3, #C8F5FF, #D4F5D4, #E8D4FF);
+        }
+
+        /* ===== BASE ===== */
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--grad-bg);
+            background-size: 300% 300%;
+            animation: bgShift 20s ease infinite;
+            min-height: 100vh;
+            color: var(--dark);
+            overflow-x: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes bgShift {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        h1,
+        h2,
+        h3,
+        .logo-font {
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+        }
+
+        /* ===== SCREENS ===== */
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .screen.show {
+            display: flex;
+            animation: fadeUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ===== PANEL ===== */
+        .panel {
+            background: var(--glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1.5px solid rgba(255, 255, 255, 0.6);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-mid);
+            padding: 2rem 2.2rem;
+            width: min(1100px, 96vw);
+            max-height: 94vh;
+            overflow-y: auto;
+            position: relative;
+            transition: all 0.4s ease;
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background: var(--pink);
+            border-radius: 99px;
+        }
+
+        /* ===== NAVBAR ===== */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px dashed rgba(255, 107, 157, 0.2);
+            margin-bottom: 1.5rem;
+        }
+
+        .bar-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== TITLE ===== */
+        .title-main {
+            font-size: clamp(1.8rem, 6vw, 3rem);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            background: var(--grad-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            border: none;
+            cursor: pointer;
+            padding: 0.75rem 1.4rem;
+            border-radius: var(--radius-sm);
+            font-family: 'Baloo 2', cursive;
+            font-weight: 700;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: var(--glass-solid);
+            color: var(--dark);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            text-decoration: none;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.2);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .btn:hover::before {
+            opacity: 1;
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--grad-primary);
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 107, 157, 0.35);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 10px 28px rgba(255, 107, 157, 0.45);
+        }
+
+        .btn-teal {
+            background: var(--grad-teal);
+            color: white;
+            box-shadow: 0 6px 20px rgba(0, 201, 167, 0.3);
+        }
+
+        .btn-yellow {
+            background: linear-gradient(135deg, #FFD93D, #FF9500);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #EF4444, #DC2626);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.7);
+            color: var(--dark);
+            border: 2px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-lang {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            border-radius: 10px;
+        }
+
+        .btn-small {
+            padding: 0.55rem 1rem;
+            font-size: 0.9rem;
+            border-radius: 12px;
+        }
+
+        .btn-lg {
+            padding: 1rem 2rem;
+            font-size: 1.15rem;
+            border-radius: 18px;
+        }
+
+        .btn-close {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background: rgba(0, 0, 0, 0.06);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--mid);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-close:hover {
+            background: rgba(255, 107, 157, 0.15);
+            color: var(--pink);
+            transform: rotate(90deg);
+        }
+
+        /* ===== MENU GRID ===== */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            padding: 4px;
+        }
+
+        .card-mode {
+            background: var(--glass-solid);
+            padding: 1.6rem;
+            border-radius: 24px;
+            border: 2.5px solid transparent;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: var(--shadow-soft);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-mode::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--grad-primary);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border-radius: 22px;
+        }
+
+        .card-mode:hover {
+            border-color: var(--pink);
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: var(--shadow-strong);
+        }
+
+        .mode-icon {
+            font-size: 2.8rem;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .mode-name {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--pink);
+        }
+
+        .mode-desc {
+            color: var(--mid);
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+
+        /* ===== BENTO GAME LAYOUT ===== */
+        .bento-container {
+            display: grid;
+            grid-template-columns: 240px 1fr 240px;
+            grid-template-rows: auto 1fr auto;
+            gap: 16px;
+            width: min(1400px, 98vw);
+            padding: 16px;
+        }
+
+        .bento-cell {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1.5px solid rgba(255, 255, 255, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .bento-cell:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-mid);
+        }
+
+        .cell-timer {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .cell-score {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .cell-video {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4/3;
+            border: 5px solid white;
+            border-radius: 24px;
+        }
+
+        .cell-target {
+            grid-column: 1;
+            grid-row: 2;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 217, 61, 0.15));
+        }
+
+        .cell-hint {
+            grid-column: 3;
+            grid-row: 2;
+            align-items: flex-start;
+            text-align: left;
+        }
+
+        .cell-actions {
+            grid-column: 1 / span 3;
+            grid-row: 3;
+            flex-direction: row;
+            gap: 1rem;
+            padding: 1.2rem;
+        }
+
+        /* ===== HUD ===== */
+        .hud-label {
+            font-family: 'Baloo 2', cursive;
+            font-size: 0.95rem;
+            color: var(--mid);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+
+        .hud-value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--pink);
+            font-family: 'Baloo 2', cursive;
+            line-height: 1;
+            text-shadow: 0 4px 12px rgba(255, 107, 157, 0.2);
+        }
+
+        .hud-value.teal {
+            color: var(--teal);
+            text-shadow: 0 4px 12px rgba(0, 201, 167, 0.2);
+        }
+
+        /* ===== EMOTION DISPLAY ===== */
+        #emoji {
+            font-size: 6rem;
+            display: block;
+            animation: emojiPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        }
+
+        @keyframes emojiPop {
+            from {
+                transform: scale(0.5) rotate(-10deg);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        #label {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--pink);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        /* ===== EMOTION OVERLAY (on video) ===== */
+        .emotion-overlay {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+            padding: 8px 20px;
+            border-radius: 99px;
+            white-space: nowrap;
+        }
+
+        #emotion-text {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.3rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        /* ===== VIDEO ===== */
+        #input-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        /* ===== HINT CELL ===== */
+        .hint-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--teal);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #hint-text {
+            font-size: 0.95rem;
+            color: var(--mid);
+            line-height: 1.7;
+        }
+
+        /* ===== PROGRESS BAR ===== */
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--teal), var(--yellow), var(--pink));
+            box-shadow: 0 0 16px rgba(0, 201, 167, 0.5);
+            transition: width 0.1s linear;
+            border-radius: 0 0 0 0;
+        }
+
+        /* ===== PLAYER BADGE ===== */
+        .player-badge {
+            background: var(--grad-teal);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 99px;
+            font-weight: 700;
+            font-family: 'Baloo 2', cursive;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0, 201, 167, 0.3);
+        }
+
+        /* ===== OVERLAYS ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .overlay.show {
+            display: flex;
+        }
+
+        .countdown-num {
+            font-size: 14rem;
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+            color: var(--yellow);
+            text-shadow: 0 0 80px rgba(255, 217, 61, 0.6), 0 4px 0 rgba(0, 0, 0, 0.3);
+            animation: countPop 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes countPop {
+            from {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* ===== SUCCESS FLASH ===== */
+        .success-flash {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 201, 167, 0.3);
+            border-radius: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.1s;
+            z-index: 10;
+        }
+
+        .success-flash.active {
+            opacity: 1;
+        }
+
+        /* ===== SCORE POPUP ===== */
+        .score-popup {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Baloo 2', cursive;
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--yellow);
+            text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+            z-index: 20;
+            pointer-events: none;
+            animation: scoreFloat 0.8s ease forwards;
+        }
+
+        @keyframes scoreFloat {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(0) scale(0.5);
+            }
+
+            50% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(-30px) scale(1.2);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-70px) scale(1);
+            }
+        }
+
+        /* ===== LEADERBOARD ===== */
+        .table-wrap {
+            border-radius: 18px;
+            overflow: hidden;
+            margin-top: 1rem;
+            box-shadow: var(--shadow-soft);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--grad-primary);
+            color: white;
+            padding: 1rem 1.2rem;
+            text-align: left;
+            font-family: 'Baloo 2', cursive;
+            font-size: 1rem;
+        }
+
+        td {
+            padding: 0.9rem 1.2rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 0.95rem;
+        }
+
+        tr:nth-child(even) td {
+            background: rgba(240, 249, 255, 0.8);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 107, 157, 0.06);
+        }
+
+        .rank-gold {
+            color: #F59E0B;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+
+        .rank-silver {
+            color: #94A3B8;
+            font-weight: 700;
+        }
+
+        .rank-bronze {
+            color: #D97706;
+            font-weight: 700;
+        }
+
+        /* ===== SETTINGS ===== */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 1.5rem;
+        }
+
+        .setting-item {
+            background: var(--glass-solid);
+            padding: 1.4rem;
+            border-radius: 20px;
+            box-shadow: var(--shadow-soft);
+            border: 1.5px solid rgba(255, 255, 255, 0.6);
+            transition: transform 0.25s;
+        }
+
+        .setting-item:hover {
+            transform: translateY(-3px);
+        }
+
+        .setting-item label {
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            color: var(--dark);
+        }
+
+        .modern-select {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border-radius: 12px;
+            border: 2px solid rgba(0, 0, 0, 0.06);
+            background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23FF6B9D' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 12px center;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.95rem;
+            color: var(--dark);
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .modern-select:focus {
+            border-color: var(--pink);
+        }
+
+        .modern-range {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #E2E8F0;
+            border-radius: 99px;
+            outline: none;
+        }
+
+        .modern-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            background: var(--grad-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(255, 107, 157, 0.4);
+        }
+
+        .vol-display {
+            background: var(--grad-primary);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 99px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: inline-block;
+            margin-top: 6px;
+        }
+
+        .custom-input {
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 14px;
+            border: 2px solid rgba(0, 0, 0, 0.06);
+            background: white;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            color: var(--dark);
+        }
+
+        .custom-input:focus {
+            border-color: var(--pink);
+            box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.12);
+        }
+
+        /* ===== FORM GROUP ===== */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--mid);
+        }
+
+        /* ===== SOLO RESULTS ===== */
+        .result-grid {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .result-card {
+            background: var(--glass-solid);
+            padding: 2rem 1.5rem;
+            border-radius: 24px;
+            min-width: 180px;
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.4s ease;
+            border: 3px solid transparent;
+            flex: 1;
+        }
+
+        .result-card.winner {
+            border-color: var(--yellow);
+            box-shadow: 0 0 40px rgba(255, 217, 61, 0.35);
+            transform: scale(1.06);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 217, 61, 0.08));
+        }
+
+        .res-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 0.8rem;
+            color: var(--dark);
+        }
+
+        .res-score {
+            font-size: 3.5rem;
+            color: var(--pink);
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+        }
+
+        .vs-badge {
+            background: var(--dark);
+            color: white;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.1rem;
+            align-self: center;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .winner-announcement {
+            font-size: 2.2rem;
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+            color: var(--yellow);
+            margin: 1rem 0;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            animation: bounce 1s ease infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* ===== INSTRUCTION CONTENT ===== */
+        .instruction-content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 1rem;
+        }
+
+        .inst-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            background: var(--glass-solid);
+            padding: 1.2rem 1.4rem;
+            border-radius: 18px;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid var(--pink);
+        }
+
+        .step-num {
+            background: var(--grad-primary);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .step-text {
+            font-size: 0.98rem;
+            line-height: 1.6;
+            color: var(--dark);
+        }
+
+        /* ===== END SCREEN STATS ===== */
+        .end-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: var(--glass-solid);
+            padding: 1.5rem 2rem;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+            min-width: 140px;
+        }
+
+        .stat-val {
+            font-size: 3rem;
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+            color: var(--pink);
+        }
+
+        .stat-label {
+            font-size: 0.88rem;
+            color: var(--mid);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* ===== STAR RATING ===== */
+        .stars-display {
+            font-size: 2.5rem;
+            letter-spacing: 4px;
+            margin: 0.8rem 0;
+        }
+
+        /* ===== TAGS / BADGES ===== */
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background: rgba(255, 107, 157, 0.12);
+            color: var(--pink);
+        }
+
+        /* ===== LOADING ===== */
+        .loading-dots {
+            display: inline-flex;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .loading-dots span {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            animation: dotBounce 1.2s infinite;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes dotBounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.7);
+                opacity: 0.5;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1100px) {
+            .bento-container {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto auto auto;
+            }
+
+            .cell-timer {
+                grid-column: 1;
+                grid-row: 1;
+            }
+
+            .cell-score {
+                grid-column: 2;
+                grid-row: 1;
+            }
+
+            .cell-video {
+                grid-column: 1 / span 2;
+                grid-row: 2;
+                aspect-ratio: 16/9;
+            }
+
+            .cell-target {
+                grid-column: 1;
+                grid-row: 3;
+            }
+
+            .cell-hint {
+                grid-column: 2;
+                grid-row: 3;
+            }
+
+            .cell-actions {
+                grid-column: 1 / span 2;
+                grid-row: 4;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .panel {
+                padding: 1rem;
+                border-radius: 22px;
+                width: 95%;
+            }
+
+            .game-school-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+                padding-bottom: 0.8rem;
+            }
+
+            .game-school-logo {
+                width: 45px;
+                height: 45px;
+            }
+
+            .game-school-name {
+                font-size: 1.1rem;
+            }
+
+            .game-ubnd {
+                font-size: 0.6rem;
+            }
+
+            .game-nav-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 0.9rem;
+            }
+
+            .bento-container {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .bento-cell {
+                padding: 1rem;
+                border-radius: 18px;
+            }
+
+            .hud-value {
+                font-size: 2.5rem;
+            }
+
+            #emoji {
+                font-size: 4.5rem;
+            }
+
+            #label {
+                font-size: 1.3rem;
+            }
+
+            .cell-actions {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .cell-actions .btn {
+                flex: 1;
+                min-width: 100px;
+                font-size: 0.88rem;
+                padding: 0.6rem;
+            }
+
+            .top-bar {
+                justify-content: center;
+            }
+
+            .bar-group {
+                justify-content: center;
+            }
+
+            .countdown-num {
+                font-size: 9rem;
+            }
+        }
+
+        /* ===== THEME: DARK ===== */
+        [data-theme="dark"] .card-mode,
+        [data-theme="dark"] .result-card,
+        [data-theme="dark"] .setting-item,
+        [data-theme="dark"] .stat-box {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme="dark"] td {
+            background: rgba(15, 23, 42, 0.9);
+            color: #CBD5E1;
+        }
+
+        [data-theme="dark"] tr:nth-child(even) td {
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        [data-theme="dark"] .modern-select,
+        [data-theme="dark"] .custom-input {
+            background: #1E293B;
+            color: #F1F5F9;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-theme="dark"] .bento-cell {
+            background: rgba(15, 23, 42, 0.75);
+        }
+
+        [data-theme="dark"] #emotion-text {
+            color: white;
+        }
+
+        /* ===== SPECIAL ANIMATIONS ===== */
+        @keyframes shimmer {
+            0% {
+                background-position: -200% center;
+            }
+
+            100% {
+                background-position: 200% center;
+            }
+        }
+
+        .shimmer-text {
+            background: linear-gradient(90deg, var(--pink), var(--yellow), var(--teal), var(--pink));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s linear infinite;
+        }
+
+        /* ===== VOICE INDICATOR ===== */
+        .voice-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--grad-primary);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 99px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .voice-indicator.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===== GAME STREAK ===== */
+        .streak-badge {
+            position: absolute;
+            top: 50px;
+            right: 12px;
+            background: linear-gradient(135deg, #FF9500, #FF6B9D);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-family: 'Baloo 2', cursive;
+            font-weight: 800;
+            font-size: 0.9rem;
+            z-index: 10;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .streak-badge.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ===== WATERMARK ===== */
+        .watermark {
+            text-align: center;
+            font-size: 0.78rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-top: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== SCHOOL BRANDING IN GAME ===== */
+        .game-school-header {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+            text-align: left;
+        }
+
+        .game-school-logo {
+            width: 60px;
+            height: 60px;
+            background: white;
+            padding: 5px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .game-school-info {
+            flex: 1;
+        }
+
+        .game-ubnd {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--mid);
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        .game-school-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--pink);
+            font-family: 'Baloo 2', cursive;
+            line-height: 1.1;
+        }
+
+        .game-nav-social {
+            display: flex;
+            gap: 10px;
+        }
+
+        .game-nav-btn {
+            width: 38px;
+            height: 38px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            text-decoration: none;
+            box-shadow: var(--shadow-soft);
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+        }
+
+        .game-nav-btn:hover {
+            transform: translateY(-3px);
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- ======== MENU SCREEN ======== -->
+    <div id="menu-screen" class="screen show">
+        <div class="panel">
+            <!-- School Branding Header in Game -->
+            <div class="game-school-header">
+                <img src="logo_MN1.png" alt="Logo MN1" class="game-school-logo">
+                <div class="game-school-info">
+                    <div class="game-ubnd">UBND Phường Xuân Hương - Đà Lạt</div>
+                    <div class="game-school-name">Trường Mầm Non 1</div>
+                </div>
+                <div class="game-nav-social">
+                    <a href="http://mamnon1.dalatcity.edu.vn" target="_blank" class="game-nav-btn">🌐</a>
+                    <a href="https://www.facebook.com/truongmamnon1dalat" target="_blank" class="game-nav-btn">📘</a>
+                </div>
+            </div>
+
+            <div class="top-bar">
+                <div class="bar-group">
+                    <button class="btn btn-small" onclick="window.location.href='index.html'">🏠 <span>Trang
+                            Chủ</span></button>
+                    <button class="btn btn-small" onclick="openLeaderboard()">🏆 <span data-i18n="leaderboard">Bảng Xếp
+                            Hạng</span></button>
+                    <button class="btn btn-small" onclick="openInstructions()">❓ <span data-i18n="help">Hướng
+                            Dẫn</span></button>
+                    <button class="btn btn-small" onclick="openSettings()">⚙️ <span data-i18n="settings">Cài
+                            Đặt</span></button>
+                    <button id="mute-btn" class="btn btn-small" onclick="toggleMute()">🔊</button>
+                </div>
+                <div class="bar-group">
+                    <button id="vi-btn" class="btn btn-small btn-lang btn-primary">🇻🇳 VI</button>
+                    <button id="en-btn" class="btn btn-small btn-lang">🇬🇧 EN</button>
+                </div>
+            </div>
+
+            <h1 class="title-main shimmer-text" data-i18n="menuTitle">Chọn Chế Độ Chơi</h1>
+            <div style="text-align:center; margin-bottom: 1.5rem;">
+                <span class="tag">🎓 Giáo dục tiểu học</span>
+                <span class="tag" style="margin-left:8px;">🤖 AI nhận diện cảm xúc</span>
+            </div>
+
+            <div class="menu-grid">
+                <div class="card-mode" data-mode="classic" data-time="60">
+                    <span class="mode-icon">⭐</span>
+                    <div class="mode-name" data-i18n="classicMode">Cổ Điển</div>
+                    <div class="mode-desc" data-i18n="classicModeDescription">60 giây tự do khám phá cảm xúc</div>
+                </div>
+                <div class="card-mode" data-mode="challenge" data-time="60">
+                    <span class="mode-icon">⚔️</span>
+                    <div class="mode-name" data-i18n="challengeMode">Thi Đấu</div>
+                    <div class="mode-desc" data-i18n="challengeModeDescription">Thử thách 10 biểu cảm liên tiếp</div>
+                </div>
+                <div class="card-mode" onclick="openSoloSetup()">
+                    <span class="mode-icon">👥</span>
+                    <div class="mode-name" data-i18n="soloMode">Solo (2 người)</div>
+                    <div class="mode-desc" data-i18n="soloModeDescription">2 bạn chơi luân phiên nhau</div>
+                </div>
+                <div class="card-mode" data-mode="speed" data-time="30">
+                    <span class="mode-icon">⚡</span>
+                    <div class="mode-name" data-i18n="speedMode">Tốc Độ</div>
+                    <div class="mode-desc" data-i18n="speedModeDescription">30 giây phản xạ nhanh nhất</div>
+                </div>
+                <div class="card-mode" data-mode="kids" data-time="45">
+                    <span class="mode-icon">🧸</span>
+                    <div class="mode-name" data-i18n="kidsMode">Thiếu Nhi</div>
+                    <div class="mode-desc" data-i18n="kidsModeDescription">45 giây vui nhộn dành cho bé</div>
+                </div>
+                <div class="card-mode" data-mode="random" data-time="50">
+                    <span class="mode-icon">🎲</span>
+                    <div class="mode-name" data-i18n="randomMode">Ngẫu Nhiên</div>
+                    <div class="mode-desc" data-i18n="randomModeDescription">Bất ngờ trong 50 giây</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== SOLO SETUP ======== -->
+    <div id="solo-setup-screen" class="screen">
+        <div class="panel" style="max-width:550px">
+            <button class="btn-close" onclick="closeSoloSetup()">✕</button>
+            <h1 class="title-main" data-i18n="soloSetupTitle">Thiết Lập Solo</h1>
+            <div style="display:flex; flex-direction:column; gap:1.2rem;">
+                <div class="form-group">
+                    <label data-i18n="player1Label">👤 Tên Người Chơi 1:</label>
+                    <input type="text" id="player1-name" class="custom-input" placeholder="Nhập tên bạn...">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="player2Label">👤 Tên Người Chơi 2:</label>
+                    <input type="text" id="player2-name" class="custom-input" placeholder="Nhập tên bạn...">
+                </div>
+                <button class="btn btn-primary btn-lg" style="margin-top:0.5rem" onclick="startSoloGame()">🎮 <span
+                        data-i18n="start">Bắt Đầu</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== PLAYER TURN ======== -->
+    <div id="player-turn-screen" class="screen">
+        <div class="panel" style="max-width:480px; text-align:center;">
+            <div style="font-size:4rem; margin-bottom:1rem; animation: emojiPop 0.5s ease;">🎮</div>
+            <h1 class="title-main" data-i18n="nextTurn">Đến Lượt</h1>
+            <h2 id="current-player-display"
+                style="font-size:2.5rem; color:var(--teal); font-family:'Baloo 2',cursive; font-weight:800; margin: 0.5rem 0;">
+                Player</h2>
+            <p data-i18n="readyMessage" style="color:var(--mid); margin:1.2rem 0; font-size:1.05rem;">Chuẩn bị biểu cảm
+                nào!</p>
+            <button class="btn btn-primary btn-lg" onclick="startCurrentPlayerTurn()">🎯 <span data-i18n="start">Bắt
+                    Đầu</span></button>
+        </div>
+    </div>
+
+    <!-- ======== SOLO RESULT ======== -->
+    <div id="solo-result-screen" class="screen">
+        <div class="panel" style="max-width:700px; text-align:center;">
+            <h1 class="title-main" data-i18n="soloResultTitle">Kết Quả Trận Đấu</h1>
+            <div class="result-grid">
+                <div class="result-card" id="player1-card">
+                    <div class="res-name" id="p1-res-name">Player 1</div>
+                    <div class="res-score" id="p1-res-score">0</div>
+                    <div style="font-size:0.85rem; color:var(--mid); margin-top:4px;">điểm</div>
+                </div>
+                <div class="vs-badge">VS</div>
+                <div class="result-card" id="player2-card">
+                    <div class="res-name" id="p2-res-name">Player 2</div>
+                    <div class="res-score" id="p2-res-score">0</div>
+                    <div style="font-size:0.85rem; color:var(--mid); margin-top:4px;">điểm</div>
+                </div>
+            </div>
+            <div id="solo-winner-text" class="winner-announcement">🏆 Chiến thắng!</div>
+            <div style="display:flex; gap:1rem; justify-content:center; margin-top:1.5rem; flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="restartSolo()">🔄 <span data-i18n="restart">Chơi
+                        Lại</span></button>
+                <button class="btn btn-secondary" onclick="goToMenu()">🏠 <span data-i18n="mainMenu">Menu
+                        Chính</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== LEADERBOARD ======== -->
+    <div id="leaderboard-screen" class="screen">
+        <div class="panel" style="max-width:850px;">
+            <button class="btn-close" onclick="closeLeaderboard()">✕</button>
+            <h1 class="title-main">🏆 <span data-i18n="leaderboard">Bảng Xếp Hạng</span></h1>
+            <div style="text-align:right; margin-bottom:8px;">
+                <button class="btn btn-small btn-danger" onclick="clearLeaderboard()" style="font-size:0.8rem;">🗑️ Xóa
+                    bảng xếp hạng</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="rankHead">Hạng</th>
+                            <th data-i18n="nameHead">Tên</th>
+                            <th data-i18n="modeHead">Chế Độ</th>
+                            <th data-i18n="scoreHead">Điểm</th>
+                            <th data-i18n="dateHead">Ngày</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== COUNTDOWN OVERLAY ======== -->
+    <div id="countdown-overlay" class="overlay">
+        <div style="text-align:center;">
+            <div id="countdown-number" class="countdown-num">3</div>
+            <div
+                style="color:rgba(255,255,255,0.7); font-size:1.1rem; margin-top:-16px; font-family:'Nunito',sans-serif; font-weight:600;">
+                Chuẩn bị nào!</div>
+        </div>
+    </div>
+
+    <!-- ======== GAME SCREEN ======== -->
+    <div id="game-container" class="screen">
+        <div class="bento-container">
+
+            <!-- Timer -->
+            <div class="bento-cell cell-timer">
+                <div class="hud-label" data-i18n="timerLabel">⏱ Thời Gian</div>
+                <div class="hud-value"><span id="timer-val">60</span>s</div>
+            </div>
+
+            <!-- Score -->
+            <div class="bento-cell cell-score">
+                <div id="game-player-name" class="player-badge" style="display:none;">Player 1</div>
+                <div class="hud-label" data-i18n="scoreLabel">⭐ Điểm Số</div>
+                <div class="hud-value teal"><span id="score-val">0</span></div>
+            </div>
+
+            <!-- Video -->
+            <div class="bento-cell cell-video">
+                <div class="emotion-overlay">
+                    <h2 id="emotion-text" style="font-family:'Baloo 2',cursive;">Hãy tạo biểu cảm!</h2>
+                </div>
+                <video id="input-video" playsinline autoplay muted></video>
+                <div class="success-flash" id="success-flash"></div>
+                <div class="streak-badge" id="streak-badge">🔥 x2</div>
+                <div class="progress-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+            </div>
+
+            <!-- Target -->
+            <div class="bento-cell cell-target">
+                <div id="emoji">😃</div>
+                <div id="label">VUI VẺ</div>
+            </div>
+
+            <!-- Hint -->
+            <div class="bento-cell cell-hint">
+                <div class="hint-title">💡 <span data-i18n="hintTitle">Gợi Ý</span></div>
+                <p id="hint-text">Mở rộng miệng cười thật tươi nhé!</p>
+            </div>
+
+            <!-- Actions -->
+            <div class="bento-cell cell-actions">
+                <button class="btn btn-yellow" onclick="togglePause()" id="pause-btn">⏸ <span data-i18n="pause">Tạm
+                        Dừng</span></button>
+                <button class="btn btn-teal" onclick="skipEmotion()">⏭ <span>Bỏ Qua</span></button>
+                <button class="btn btn-secondary" onclick="restartGame()">🔄 <span data-i18n="restart">Chơi
+                        Lại</span></button>
+                <button class="btn btn-danger" onclick="goToMenu()">✕ <span data-i18n="exit">Thoát</span></button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ======== SETTINGS ======== -->
+    <div id="settings-screen" class="screen">
+        <div class="panel" style="max-width:900px;">
+            <button class="btn-close" onclick="closeSettings()">✕</button>
+            <h1 class="title-main">⚙️ <span data-i18n="settings">Cài Đặt</span></h1>
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label>🔊 <span data-i18n="bgVolumeLabel">Nhạc Nền</span></label>
+                    <input type="range" id="bgVolume" class="modern-range" min="0" max="100" value="50"
+                        oninput="updateBgVolume(this.value)">
+                    <span id="bgVolumeVal" class="vol-display">50%</span>
+                </div>
+                <div class="setting-item">
+                    <label>🎵 <span data-i18n="sfxVolumeLabel">Âm Thanh Game</span></label>
+                    <input type="range" id="sfxVolume" class="modern-range" min="0" max="100" value="100"
+                        oninput="updateSfxVolume(this.value)">
+                    <span id="sfxVolumeVal" class="vol-display">100%</span>
+                </div>
+                <div class="setting-item">
+                    <label>🎨 <span data-i18n="themeColorLabel">Chủ Đề Màu Sắc</span></label>
+                    <select id="themeSelect" class="modern-select" onchange="changeTheme(this.value)">
+                        <option value="default" data-i18n="themeDefault">Mặc Định</option>
+                        <option value="kids" data-i18n="themeKids">Thiếu Nhi</option>
+                        <option value="dark" data-i18n="themeDark">Ban Đêm</option>
+                        <option value="rainbow" data-i18n="themeRainbow">Cầu Vồng</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label>⚡ <span data-i18n="difficultyLabel">Độ Khó</span></label>
+                    <select id="difficultySelect" class="modern-select" onchange="changeDifficulty(this.value)">
+                        <option value="easy" data-i18n="difficultyEasy">Dễ (8 giây/biểu cảm)</option>
+                        <option value="normal" data-i18n="difficultyNormal">Bình Thường (5 giây)</option>
+                        <option value="hard" data-i18n="difficultyHard">Khó (3 giây)</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label>🔈 <span>Giọng Đọc Gợi Ý</span></label>
+                    <select id="voiceSelect" class="modern-select" onchange="changeVoiceLang(this.value)">
+                        <option value="vi">🇻🇳 Tiếng Việt</option>
+                        <option value="en">🇬🇧 Tiếng Anh</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label>🎵 <span data-i18n="customBgmLabel">Tải Nhạc Nền</span></label>
+                    <input type="file" id="bgmUpload" accept="audio/*" onchange="handleFileUpload(this,'bgmusic')"
+                        style="font-size:0.88rem;">
+                </div>
+                <div class="setting-item">
+                    <label>🎉 <span data-i18n="customSfxWinLabel">Âm Thanh Thắng</span></label>
+                    <input type="file" id="sfxWinUpload" accept="audio/*" onchange="handleFileUpload(this,'sfxwin')"
+                        style="font-size:0.88rem;">
+                </div>
+                <div class="setting-item">
+                    <label>💔 <span data-i18n="customSfxFailLabel">Âm Thanh Hết Giờ</span></label>
+                    <input type="file" id="sfxFailUpload" accept="audio/*" onchange="handleFileUpload(this,'sfxfail')"
+                        style="font-size:0.88rem;">
+                </div>
+            </div>
+            <div style="text-align:center; margin-top:1.5rem;">
+                <button class="btn btn-primary btn-lg" onclick="closeSettings()">✅ Lưu & Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== INSTRUCTIONS ======== -->
+    <div id="instruction-screen" class="screen">
+        <div class="panel" style="max-width:680px;">
+            <button class="btn-close" onclick="closeInstructions()">✕</button>
+            <h1 class="title-main">📖 <span data-i18n="help">Hướng Dẫn</span></h1>
+            <div class="instruction-content">
+                <div class="inst-step">
+                    <div class="step-num">1</div>
+                    <div class="step-text"><strong>Cho phép camera</strong> — Khi được hỏi, hãy bấm "Cho phép" để AI có
+                        thể nhìn thấy biểu cảm của bạn qua camera.</div>
+                </div>
+                <div class="inst-step">
+                    <div class="step-num">2</div>
+                    <div class="step-text"><strong>Chọn chế độ chơi</strong> — Có 6 chế độ khác nhau: Cổ Điển, Thi Đấu,
+                        Solo 2 người, Tốc Độ, Thiếu Nhi và Ngẫu Nhiên.</div>
+                </div>
+                <div class="inst-step">
+                    <div class="step-num">3</div>
+                    <div class="step-text"><strong>Quan sát biểu cảm mẫu</strong> — Emoji và tên cảm xúc sẽ hiện ở góc
+                        phải màn hình. AI sẽ đọc to tên biểu cảm bằng tiếng Việt!</div>
+                </div>
+                <div class="inst-step">
+                    <div class="step-num">4</div>
+                    <div class="step-text"><strong>Làm theo trước camera</strong> — Hãy thể hiện đúng biểu cảm đó trên
+                        khuôn mặt bạn. Thanh tiến trình sẽ đếm ngược.</div>
+                </div>
+                <div class="inst-step">
+                    <div class="step-num">5</div>
+                    <div class="step-text"><strong>Ghi điểm & nhận pháo hoa</strong> — Mỗi biểu cảm đúng được 15 điểm và
+                        có pháo hoa mừng. Combo liên tiếp nhân đôi điểm!</div>
+                </div>
+            </div>
+            <div style="text-align:center; margin-top:1.5rem;">
+                <button class="btn btn-primary btn-lg" onclick="closeInstructions()">🎯 Hiểu Rồi! Chơi Thôi!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== END SCREEN ======== -->
+    <div id="end-screen" class="screen">
+        <div class="panel" style="max-width:580px; text-align:center;">
+            <h1 class="title-main" id="end-title" data-i18n="timesUp">HẾT GIỜ!</h1>
+            <div id="stars-display" class="stars-display">⭐⭐⭐</div>
+            <div class="end-stats">
+                <div class="stat-box">
+                    <div class="stat-val" id="final-score">0</div>
+                    <div class="stat-label">Điểm Số</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="final-correct" style="color:var(--teal);">0</div>
+                    <div class="stat-label">Biểu Cảm Đúng</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="final-streak" style="color:var(--yellow);">0</div>
+                    <div class="stat-label">Combo Cao Nhất</div>
+                </div>
+            </div>
+            <div id="end-message" style="font-size:1.1rem; color:var(--mid); margin-bottom:1.5rem;"></div>
+            <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-lg" onclick="restartGame()">🔄 <span data-i18n="restart">Chơi
+                        Lại</span></button>
+                <button class="btn btn-secondary btn-lg" onclick="goToMenu()">🏠 <span data-i18n="mainMenu">Menu
+                        Chính</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== LOADING OVERLAY ======== -->
+    <div id="loading-overlay" class="overlay">
+        <div style="text-align:center;">
+            <div style="font-size:5rem; animation: emojiPop 1s infinite alternate;">🤖</div>
+            <h1 style="font-family:'Baloo 2',cursive; font-size:2.2rem; color:white; margin-top:1rem;"
+                data-i18n="loadingAi">ĐANG TẢI AI...</h1>
+            <p style="color:rgba(255,255,255,0.75); margin-top:0.5rem;" data-i18n="readyMessage">Chuẩn bị tạo biểu cảm
+                nhé! 😜</p>
+            <div class="loading-dots"><span></span><span></span><span></span></div>
+        </div>
+    </div>
+
+    <!-- Voice Indicator -->
+    <div class="voice-indicator" id="voice-indicator">🔊 <span id="voice-text">Vui Vẻ</span></div>
+
+    <!-- Audio: BGM & SFX -->
+    <audio id="bgMusic" src="voices/nhac nen.mp3" loop></audio>
+    <audio id="correctSound" src="voices/dap an dung.mp3"></audio>
+    <audio id="failSound" src="voices/dap an sai.mp3"></audio>
+
+    <!-- VBEE Voice Audio Pool (đặt file MP3 cùng thư mục, đặt tên đúng như bên dưới) -->
+    <!-- Đếm ngược -->
+    <audio id="v_3" src="voices/3.mp3" preload="auto"></audio>
+    <audio id="v_2" src="voices/2.mp3" preload="auto"></audio>
+    <audio id="v_1" src="voices/1.mp3" preload="auto"></audio>
+    <audio id="v_go" src="voices/go.mp3" preload="auto"></audio>
+    <audio id="v_ready" src="voices/ready.mp3" preload="auto"></audio>
+    <audio id="v_times_up" src="voices/times_up.mp3" preload="auto"></audio>
+    <audio id="v_next_time" src="voices/next_time.mp3" preload="auto"></audio>
+    <!-- Tên cảm xúc -->
+    <audio id="v_happy" src="voices/happy.mp3" preload="auto"></audio>
+    <audio id="v_surprise" src="voices/surprise.mp3" preload="auto"></audio>
+    <audio id="v_angry" src="voices/angry.mp3" preload="auto"></audio>
+    <audio id="v_silly" src="voices/silly.mp3" preload="auto"></audio>
+    <audio id="v_sad" src="voices/sad.mp3" preload="auto"></audio>
+    <audio id="v_fear" src="voices/fear.mp3" preload="auto"></audio>
+    <audio id="v_neutral" src="voices/neutral.mp3" preload="auto"></audio>
+    <audio id="v_disgust" src="voices/disgust.mp3" preload="auto"></audio>
+    <audio id="v_love" src="voices/love.mp3" preload="auto"></audio>
+    <!-- Gợi ý cảm xúc -->
+    <audio id="v_tip_happy" src="voices/tip_happy.mp3" preload="auto"></audio>
+    <audio id="v_tip_surprise" src="voices/tip_surprise.mp3" preload="auto"></audio>
+    <audio id="v_tip_angry" src="voices/tip_angry.mp3" preload="auto"></audio>
+    <audio id="v_tip_silly" src="voices/tip_silly.mp3" preload="auto"></audio>
+    <audio id="v_tip_sad" src="voices/tip_sad.mp3" preload="auto"></audio>
+    <audio id="v_tip_fear" src="voices/tip_fear.mp3" preload="auto"></audio>
+    <audio id="v_tip_neutral" src="voices/tip_neutral.mp3" preload="auto"></audio>
+    <audio id="v_tip_disgust" src="voices/tip_disgust.mp3" preload="auto"></audio>
+    <audio id="v_tip_love" src="voices/tip_love.mp3" preload="auto"></audio>
+    <!-- Kết quả -->
+    <audio id="v_result_1" src="voices/result_excellent.mp3" preload="auto"></audio>
+    <audio id="v_result_2" src="voices/result_great.mp3" preload="auto"></audio>
+    <audio id="v_result_3" src="voices/result_ok.mp3" preload="auto"></audio>
+    <audio id="v_result_4" src="voices/result_tryagain.mp3" preload="auto"></audio>
+    <audio id="v_combo" src="voices/combo.mp3" preload="auto"></audio>
+
+    <script>
+        // ===== STATE =====
+        const state = {
+            currentLanguage: 'vi',
+            currentTheme: 'default',
+            voiceReadLang: 'vi',
+            currentUser: 'Người chơi',
+            gameRunning: false,
+            gamePaused: false,
+            score: 0,
+            correctCount: 0,
+            streak: 0,
+            maxStreak: 0,
+            gameTime: 60,
+            questionTime: 5000,
+            lastQuestionTime: Date.now(),
+            currentEmotion: null,
+            isScored: false,
+            timerInterval: null,
+            countdownInterval: null,
+            currentGameMode: 'classic',
+            currentGameDuration: 60,
+            isSoloMode: false,
+            player1Name: 'Bạn 1',
+            player2Name: 'Bạn 2',
+            currentPlayer: 1,
+            playerScores: [0, 0],
+            isMuted: false,
+            voices: [],
+            settings: {
+                bgVolume: 0.5,
+                sfxVolume: 1.0,
+                difficulty: 'normal',
+                voiceGuide: true,
+                confetti: true
+            },
+            tipTimeout: null,
+            voicePlayingCount: 0,
+            currentTipAudio: null
+        };
+
+        // ===== TRANSLATIONS =====
+        const T = {
+            vi: {
+                menuTitle: 'Chọn Chế Độ Chơi',
+                leaderboard: 'Bảng Xếp Hạng',
+                settings: 'Cài Đặt',
+                help: 'Hướng Dẫn',
+                classicMode: 'Cổ Điển',
+                classicModeDescription: '60 giây tự do khám phá cảm xúc',
+                challengeMode: 'Thi Đấu',
+                challengeModeDescription: 'Thử thách 10 biểu cảm liên tiếp',
+                soloMode: 'Solo (2 người)',
+                soloModeDescription: '2 bạn chơi luân phiên nhau',
+                speedMode: 'Tốc Độ',
+                speedModeDescription: '30 giây phản xạ nhanh nhất',
+                kidsMode: 'Thiếu Nhi',
+                kidsModeDescription: '45 giây vui nhộn dành cho bé',
+                randomMode: 'Ngẫu Nhiên',
+                randomModeDescription: 'Bất ngờ trong 50 giây',
+                start: 'Bắt Đầu',
+                goBack: 'Quay Lại',
+                scoreLabel: 'Điểm Số',
+                timerLabel: 'Thời Gian',
+                mainMenu: 'Menu Chính',
+                pause: 'Tạm Dừng',
+                resume: 'Tiếp Tục',
+                restart: 'Chơi Lại',
+                exit: 'Thoát',
+                loadingAi: 'ĐANG TẢI AI...',
+                readyMessage: 'Chuẩn bị tạo biểu cảm nhé! 😜',
+                timesUp: 'HẾT GIỜ!',
+                hintTitle: 'Gợi Ý',
+                rankHead: 'Hạng',
+                nameHead: 'Tên',
+                modeHead: 'Chế Độ',
+                scoreHead: 'Điểm',
+                dateHead: 'Ngày',
+                soloSetupTitle: 'Thiết Lập Solo',
+                player1Label: '👤 Tên Người Chơi 1:',
+                player2Label: '👤 Tên Người Chơi 2:',
+                nextTurn: 'Đến Lượt',
+                soloResultTitle: 'Kết Quả Trận Đấu',
+                bgVolumeLabel: 'Nhạc Nền',
+                sfxVolumeLabel: 'Âm Thanh Game',
+                themeColorLabel: 'Chủ Đề',
+                difficultyLabel: 'Độ Khó',
+                themeDefault: 'Mặc Định',
+                themeKids: 'Thiếu Nhi',
+                themeDark: 'Ban Đêm',
+                themeRainbow: 'Cầu Vồng',
+                difficultyEasy: 'Dễ',
+                difficultyNormal: 'Bình Thường',
+                difficultyHard: 'Khó',
+                customBgmLabel: 'Tải Nhạc Nền',
+                customSfxWinLabel: 'Âm Thanh Thắng',
+                customSfxFailLabel: 'Âm Thanh Hết Giờ'
+            },
+            en: {
+                menuTitle: 'Select Game Mode',
+                leaderboard: 'Leaderboard',
+                settings: 'Settings',
+                help: 'Instructions',
+                classicMode: 'Classic',
+                classicModeDescription: '60s free exploration',
+                challengeMode: 'Challenge',
+                challengeModeDescription: '10 fixed emotions',
+                soloMode: 'Solo (2P)',
+                soloModeDescription: '2 players alternating',
+                speedMode: 'Speed',
+                speedModeDescription: '30s high speed reflex',
+                kidsMode: 'Kids',
+                kidsModeDescription: '45s fun engagement',
+                randomMode: 'Random',
+                randomModeDescription: '50s of surprises',
+                start: 'Start',
+                goBack: 'Back',
+                scoreLabel: 'Score',
+                timerLabel: 'Timer',
+                mainMenu: 'Main Menu',
+                pause: 'Pause',
+                resume: 'Resume',
+                restart: 'Restart',
+                exit: 'Exit',
+                loadingAi: 'LOADING AI...',
+                readyMessage: 'Get ready to pose! 😜',
+                timesUp: "TIME'S UP!",
+                hintTitle: 'Hint',
+                rankHead: 'Rank',
+                nameHead: 'Name',
+                modeHead: 'Mode',
+                scoreHead: 'Score',
+                dateHead: 'Date',
+                soloSetupTitle: 'Solo Mode Setup',
+                player1Label: 'Player 1 Name:',
+                player2Label: 'Player 2 Name:',
+                nextTurn: 'Next Turn',
+                soloResultTitle: 'Match Results',
+                bgVolumeLabel: 'BGM Volume',
+                sfxVolumeLabel: 'SFX Volume',
+                themeColorLabel: 'Theme',
+                difficultyLabel: 'Difficulty',
+                themeDefault: 'Default',
+                themeKids: 'Kids',
+                themeDark: 'Dark',
+                themeRainbow: 'Rainbow',
+                difficultyEasy: 'Easy',
+                difficultyNormal: 'Normal',
+                difficultyHard: 'Hard',
+                customBgmLabel: 'Upload BGM',
+                customSfxWinLabel: 'Win Sound',
+                customSfxFailLabel: 'Fail Sound'
+            }
+        };
+
+        // ===== EMOTIONS =====
+        const emotions = [
+            { name: 'Happy', emoji: '😄', vi: 'Vui Vẻ', tts_vi: 'Vui vẻ', tts_en: 'Happy', tips: { vi: 'Mở rộng miệng cười thật tươi nhé bạn ơi!', en: 'Show a big bright smile!' } },
+            { name: 'Surprise', emoji: '😮', vi: 'Ngạc Nhiên', tts_vi: 'Ngạc nhiên', tts_en: 'Surprised', tips: { vi: 'Mở to mắt và há miệng thật to như bị bất ngờ!', en: 'Open your eyes wide and drop your mouth!' } },
+            { name: 'Angry', emoji: '😠', vi: 'Tức Giận', tts_vi: 'Tức giận', tts_en: 'Angry', tips: { vi: 'Nhíu chặt mày và thu miệng lại thật căng!', en: 'Frown hard and tighten your lips!' } },
+            { name: 'Silly', emoji: '😜', vi: 'Buồn Cười', tts_vi: 'Buồn cười', tts_en: 'Silly', tips: { vi: 'Lè lưỡi ra và cười thật hề hước đi nào!', en: 'Stick your tongue out and make a funny face!' } },
+            { name: 'Sad', emoji: '😢', vi: 'Buồn Bã', tts_vi: 'Buồn bã', tts_en: 'Sad', tips: { vi: 'Kéo khóe miệng xuống và nhìn thật buồn nhé!', en: 'Pull your mouth corners down and look sad!' } },
+            { name: 'Fear', emoji: '😨', vi: 'Sợ Hãi', tts_vi: 'Sợ hãi', tts_en: 'Scared', tips: { vi: 'Mở thật to mắt và há miệng như đang sợ điều gì đó!', en: 'Wide eyes and open mouth, like you saw a ghost!' } },
+            { name: 'Neutral', emoji: '😐', vi: 'Bình Thường', tts_vi: 'Bình thường', tts_en: 'Neutral', tips: { vi: 'Giữ khuôn mặt thật bình tĩnh, không cười không buồn!', en: 'Keep your face perfectly calm and expressionless!' } },
+            { name: 'Disgust', emoji: '🤢', vi: 'Ghê Tởm', tts_vi: 'Ghê tởm', tts_en: 'Disgusted', tips: { vi: 'Nhăn mũi lại và cau mày như ngửi thấy mùi rất khó chịu!', en: 'Wrinkle your nose like you smell something awful!' } },
+            { name: 'Love', emoji: '😍', vi: 'Yêu Thích', tts_vi: 'Yêu thích', tts_en: 'Love', tips: { vi: 'Nhắm mắt nhẹ và mỉm cười thật hạnh phúc!', en: 'Squint your eyes with a warm loving smile!' } }
+        ];
+
+        const $ = id => document.getElementById(id);
+
+        // ===== TTS (Vietnamese & English) =====
+        const initTTS = () => {
+            const synth = window.speechSynthesis;
+            const load = () => { state.voices = synth.getVoices(); };
+            if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = load;
+            load();
+            setTimeout(load, 500);
+        };
+
+        const updateBgmVolume = () => {
+            const m = $('bgMusic');
+            if (!m) return;
+            let vol = state.settings.bgVolume;
+            // Nếu đang trong trò chơi, giảm âm lượng nền xuống
+            if (state.gameRunning && !state.gamePaused) {
+                vol *= 0.5; // Giảm còn 50%
+            }
+            // Nếu đang có giọng nói hướng dẫn, giảm thêm nữa (ducking)
+            if (state.voicePlayingCount > 0) {
+                vol *= 0.4; // Giảm thêm để nghe rõ lời thoại
+            }
+            m.volume = Math.max(0, vol);
+        };
+
+        // 1. Hàm phát âm thanh từ Pool (Voices)
+        const playLocalVoice = (id, callback, isTip = false) => {
+            if (state.isMuted) {
+                if (callback) callback();
+                return;
+            }
+            const audio = $(id);
+            if (audio) {
+                audio.currentTime = 0;
+                audio.volume = state.settings.sfxVolume;
+
+                state.voicePlayingCount++;
+                if (isTip) state.currentTipAudio = audio;
+                updateBgmVolume();
+
+                const onEnd = () => {
+                    audio.removeEventListener('ended', onEnd);
+                    state.voicePlayingCount = Math.max(0, state.voicePlayingCount - 1);
+                    if (isTip) state.currentTipAudio = null;
+                    updateBgmVolume();
+                    if (callback) callback();
+                };
+                audio.addEventListener('ended', onEnd);
+
+                audio.play().catch(err => {
+                    console.warn("Audio play failed:", id, err);
+                    state.voicePlayingCount = Math.max(0, state.voicePlayingCount - 1);
+                    if (isTip) state.currentTipAudio = null;
+                    updateBgmVolume();
+                    if (callback) callback();
+                });
+                return audio;
+            } else {
+                if (callback) callback();
+                return null;
+            }
+        };
+
+        const stopCurrentTip = () => {
+            if (state.currentTipAudio) {
+                state.currentTipAudio.pause();
+                state.currentTipAudio.currentTime = 0;
+                state.currentTipAudio = null;
+                state.voicePlayingCount = Math.max(0, state.voicePlayingCount - 1);
+                updateBgmVolume();
+            }
+            if (state.tipTimeout) {
+                clearTimeout(state.tipTimeout);
+                state.tipTimeout = null;
+            }
+        };
+
+        const speak = (text, lang) => {
+            // Hiện tại dùng để hiển thị text lên Voice Indicator
+            // và là fallback nếu không có file âm thanh
+            const useLang = lang || state.voiceReadLang;
+
+            // Show voice indicator
+            const vi = $('voice-indicator');
+            const vt = $('voice-text');
+            if (vi && vt) {
+                vt.textContent = text;
+                vi.classList.add('show');
+                clearTimeout(vi._timeout);
+                vi._timeout = setTimeout(() => vi.classList.remove('show'), 2000);
+            }
+
+            // Nếu không dùng Voice Guide hoặc đang tắt tiếng thì thôi
+            if (!state.settings.voiceGuide || state.isMuted) return;
+
+            // Nếu là tiếng Việt và không phải là các text đặc biệt, 
+            // chúng ta ưu tiên dùng playLocalVoice ở các hàm nghiệp vụ.
+            // Ở đây chỉ dùng TTS cho các trường hợp vãng lai.
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utt = new SpeechSynthesisUtterance(text);
+
+            if (useLang === 'vi') {
+                const viVoice = state.voices.find(v => v.lang === 'vi-VN') ||
+                    state.voices.find(v => v.lang.startsWith('vi'));
+                if (viVoice) utt.voice = viVoice;
+                utt.lang = 'vi-VN';
+                utt.rate = 0.9;
+                utt.pitch = 1.1;
+            } else {
+                const enVoice = state.voices.find(v => v.lang === 'en-US') ||
+                    state.voices.find(v => v.lang.startsWith('en'));
+                if (enVoice) utt.voice = enVoice;
+                utt.lang = 'en-US';
+                utt.rate = 1.0;
+                utt.pitch = 1.1;
+            }
+            window.speechSynthesis.speak(utt);
+        };
+
+        // ===== UI =====
+        const showScreen = id => {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+            const s = $(id);
+            if (s) s.classList.add('show');
+        };
+
+        const openSettings = () => showScreen('settings-screen');
+        const closeSettings = () => showScreen('menu-screen');
+        const openInstructions = () => showScreen('instruction-screen');
+        const closeInstructions = () => showScreen('menu-screen');
+
+        // ===== LEADERBOARD =====
+        const saveToLeaderboard = (name, mode, score) => {
+            let list = JSON.parse(localStorage.getItem('leaderboard_v2') || '[]');
+            list.push({ name, mode, score, date: new Date().toLocaleDateString(state.currentLanguage === 'vi' ? 'vi-VN' : 'en-US') });
+            list.sort((a, b) => b.score - a.score);
+            localStorage.setItem('leaderboard_v2', JSON.stringify(list.slice(0, 50)));
+        };
+
+        const openLeaderboard = () => {
+            const tbody = $('leaderboard-body');
+            tbody.innerHTML = '';
+            const list = JSON.parse(localStorage.getItem('leaderboard_v2') || '[]');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--mid);">Chưa có điểm số nào. Hãy chơi thôi! 🎮</td></tr>';
+            } else {
+                list.forEach((e, i) => {
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const rankClass = i < 3 ? ['rank-gold', 'rank-silver', 'rank-bronze'][i] : '';
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td class="${rankClass}">${medals[i] || (i + 1)}</td><td><strong>${e.name}</strong></td><td>${e.mode}</td><td><strong style="color:var(--pink)">${e.score}</strong></td><td>${e.date}</td>`;
+                    tbody.appendChild(row);
+                });
+            }
+            showScreen('leaderboard-screen');
+        };
+
+        const clearLeaderboard = () => {
+            if (confirm('Xóa toàn bộ bảng xếp hạng?')) {
+                localStorage.removeItem('leaderboard_v2');
+                openLeaderboard();
+            }
+        };
+
+        const closeLeaderboard = () => showScreen('menu-screen');
+
+        // ===== AUDIO =====
+        const toggleMute = () => {
+            state.isMuted = !state.isMuted;
+            $('mute-btn').textContent = state.isMuted ? '🔇' : '🔊';
+            $('bgMusic').muted = state.isMuted;
+            localStorage.setItem('em_muted', state.isMuted);
+        };
+
+        const startMenuMusic = () => {
+            const m = $('bgMusic');
+            if (m && m.paused && !state.gameRunning) {
+                m.volume = state.settings.bgVolume;
+                m.muted = state.isMuted;
+                m.play().catch(() => { });
+            }
+        };
+
+        const playSound = id => {
+            if (state.isMuted) return;
+            const a = $(id);
+            if (a && a.src) { a.currentTime = 0; a.volume = state.settings.sfxVolume; a.play().catch(() => { }); }
+        };
+
+        const handleFileUpload = (input, type) => {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 4 * 1024 * 1024) { alert('File quá lớn! Vui lòng chọn file dưới 4MB.'); return; }
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    if (type === 'bgmusic') { $('bgMusic').src = e.target.result; $('bgMusic').play().catch(() => { }); localStorage.setItem('em_bgm', e.target.result); }
+                    else if (type === 'sfxwin') { $('correctSound').src = e.target.result; localStorage.setItem('em_sfxwin', e.target.result); }
+                    else if (type === 'sfxfail') { $('failSound').src = e.target.result; localStorage.setItem('em_sfxfail', e.target.result); }
+                    alert('✅ Đã cập nhật âm thanh!');
+                } catch (err) { alert('Không thể lưu file (Bộ nhớ đầy). Vui lòng thử file nhỏ hơn.'); }
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // ===== SETTINGS =====
+        const saveSettings = () => {
+            localStorage.setItem('em_settings', JSON.stringify(state.settings));
+            localStorage.setItem('em_lang', state.currentLanguage);
+            localStorage.setItem('em_theme', state.currentTheme);
+            localStorage.setItem('em_voice_lang', state.voiceReadLang);
+        };
+
+        const loadSettings = () => {
+            const s = localStorage.getItem('em_settings');
+            if (s) {
+                Object.assign(state.settings, JSON.parse(s));
+                $('bgVolume').value = state.settings.bgVolume * 100;
+                $('bgVolumeVal').textContent = Math.round(state.settings.bgVolume * 100) + '%';
+                $('sfxVolume').value = state.settings.sfxVolume * 100;
+                $('sfxVolumeVal').textContent = Math.round(state.settings.sfxVolume * 100) + '%';
+                $('difficultySelect').value = state.settings.difficulty;
+            }
+            const sl = localStorage.getItem('em_lang'); if (sl) setLanguage(sl);
+            const st = localStorage.getItem('em_theme'); if (st) changeTheme(st);
+            const sv = localStorage.getItem('em_voice_lang');
+            if (sv) { state.voiceReadLang = sv; $('voiceSelect').value = sv; }
+            const sm = localStorage.getItem('em_muted'); if (sm === 'true') toggleMute();
+            const bgm = localStorage.getItem('em_bgm'); if (bgm) $('bgMusic').src = bgm;
+            const win = localStorage.getItem('em_sfxwin'); if (win) $('correctSound').src = win;
+            const fail = localStorage.getItem('em_sfxfail'); if (fail) $('failSound').src = fail;
+            $('bgMusic').volume = state.settings.bgVolume;
+        };
+
+        const updateBgVolume = val => {
+            state.settings.bgVolume = val / 100;
+            $('bgVolumeVal').textContent = val + '%';
+            updateBgmVolume();
+            saveSettings();
+        };
+
+        const updateSfxVolume = val => {
+            state.settings.sfxVolume = val / 100;
+            $('sfxVolumeVal').textContent = val + '%';
+            saveSettings();
+        };
+
+        const changeTheme = theme => {
+            state.currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            $('themeSelect').value = theme;
+            saveSettings();
+        };
+
+        const changeDifficulty = diff => {
+            state.settings.difficulty = diff;
+            const times = { easy: 8000, normal: 5000, hard: 3000 };
+            state.questionTime = times[diff] || 5000;
+            saveSettings();
+        };
+
+        const changeVoiceLang = lang => {
+            state.voiceReadLang = lang;
+            saveSettings();
+        };
+
+        const setLanguage = lang => {
+            state.currentLanguage = lang;
+            document.querySelectorAll('.btn-lang').forEach(b => {
+                b.classList.toggle('btn-primary', b.id === `${lang}-btn`);
+                b.classList.toggle('btn-secondary', b.id !== `${lang}-btn`);
+            });
+            updateTranslations();
+            saveSettings();
+        };
+
+        const updateTranslations = () => {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if (T[state.currentLanguage][k]) el.textContent = T[state.currentLanguage][k];
+            });
+        };
+
+        // ===== COUNTDOWN =====
+        const runCountdown = cb => {
+            const overlay = $('countdown-overlay');
+            const numEl = $('countdown-number');
+            if (!overlay || !numEl) return cb();
+            overlay.classList.add('show');
+
+            if (state.countdownInterval) clearInterval(state.countdownInterval);
+
+            let count = 3;
+            const countStep = () => {
+                if (count > 0) {
+                    numEl.textContent = count;
+                    playLocalVoice(`v_${count}`);
+                    count--;
+                    setTimeout(countStep, 1000);
+                } else {
+                    numEl.textContent = 'GO!';
+                    playLocalVoice('v_go');
+                    setTimeout(() => {
+                        overlay.classList.remove('show');
+                        cb();
+                    }, 800);
+                }
+            };
+
+            // Đọc "Sẵn sàng chưa" trước khi đếm số
+            playLocalVoice('v_ready', () => {
+                setTimeout(countStep, 500);
+            });
+        };
+
+        // ===== GAME FLOW =====
+        const startGame = (mode, duration) => {
+            state.currentGameMode = mode;
+            state.currentGameDuration = duration;
+            state.score = 0;
+            state.correctCount = 0;
+            state.streak = 0;
+            state.maxStreak = 0;
+            state.gameTime = duration;
+            state.isSoloMode = false;
+            const times = { easy: 8000, normal: 5000, hard: 3000 };
+            state.questionTime = times[state.settings.difficulty] || 5000;
+            runCountdown(() => {
+                state.gameRunning = true;
+                state.gamePaused = false;
+                $('score-val').textContent = '0';
+                $('timer-val').textContent = duration;
+                $('game-player-name').style.display = 'none';
+                showScreen('game-container');
+                updateBgmVolume();
+                $('bgMusic').play().catch(() => { });
+                nextQuestion();
+                startTimer();
+            });
+        };
+
+        const nextQuestion = (isTimeout = false) => {
+            if (!state.gameRunning || state.gamePaused) return;
+            if (isTimeout) {
+                state.streak = 0;
+                updateStreakBadge();
+                if (state.voiceReadLang === 'vi') {
+                    playLocalVoice('v_next_time');
+                } else {
+                    speak('Next time!', 'en');
+                }
+                playSound('failSound');
+            }
+            const rand = emotions[Math.floor(Math.random() * emotions.length)];
+            state.currentEmotion = rand.name;
+            state.isScored = false;
+            state.lastQuestionTime = Date.now();
+
+            // Animate emoji change
+            const emojiEl = $('emoji');
+            emojiEl.style.animation = 'none';
+            emojiEl.offsetHeight; // reflow
+            emojiEl.style.animation = '';
+
+            $('emoji').textContent = rand.emoji;
+            $('label').textContent = state.currentLanguage === 'vi' ? rand.vi.toUpperCase() : rand.name.toUpperCase();
+            $('emotion-text').textContent = state.currentLanguage === 'vi' ? rand.vi : rand.name;
+            $('hint-text').textContent = rand.tips[state.currentLanguage];
+
+            // Natural Voice Playback
+            if (state.voiceReadLang === 'vi') {
+                stopCurrentTip();
+                const emotionId = `v_${rand.name.toLowerCase()}`;
+                const tipId = `v_tip_${rand.name.toLowerCase()}`;
+
+                playLocalVoice(emotionId, () => {
+                    // Đợi một chút rồi mới đọc gợi ý, lưu timeout để có thể hủy nếu trả lời đúng
+                    state.tipTimeout = setTimeout(() => {
+                        if (state.gameRunning && !state.gamePaused && !state.isScored) {
+                            playLocalVoice(tipId, null, true);
+                        }
+                    }, 600);
+                });
+            } else {
+                const ttsText = rand.tts_en;
+                speak(ttsText, 'en');
+            }
+        };
+
+        const skipEmotion = () => {
+            if (!state.gameRunning || state.gamePaused) return;
+            state.streak = 0;
+            updateStreakBadge();
+            nextQuestion();
+        };
+
+        const startTimer = () => {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                if (state.gamePaused) return;
+                state.gameTime--;
+                $('timer-val').textContent = state.gameTime;
+                if (state.gameTime <= 10) {
+                    $('timer-val').style.color = 'var(--red)';
+                }
+                if (state.gameTime <= 0) { clearInterval(state.timerInterval); endGame(); }
+            }, 1000);
+        };
+
+        const togglePause = () => {
+            state.gamePaused = !state.gamePaused;
+            const btn = $('pause-btn');
+            const lang = state.currentLanguage;
+            btn.innerHTML = state.gamePaused
+                ? `▶ <span>${lang === 'vi' ? 'Tiếp Tục' : 'Resume'}</span>`
+                : `⏸ <span>${T[lang].pause}</span>`;
+            updateBgmVolume();
+        };
+
+        const endGame = () => {
+            state.gameRunning = false;
+            clearInterval(state.timerInterval);
+            window.speechSynthesis.cancel();
+            $('timer-val').style.color = '';
+            updateBgmVolume();
+            const m = $('bgMusic'); if (m) { m.pause(); m.currentTime = 0; }
+
+            if (state.isSoloMode) {
+                state.playerScores[state.currentPlayer - 1] = state.score;
+                if (state.currentPlayer === 1) {
+                    showEndScreen(state.player1Name + ' - Hết Giờ!');
+                    const nextBtn = $('end-screen').querySelector('.btn-primary');
+                    nextBtn.innerHTML = '🎯 Đến lượt ' + state.player2Name;
+                    nextBtn.onclick = () => {
+                        state.currentPlayer = 2;
+                        nextBtn.innerHTML = '🔄 <span>Chơi Lại</span>';
+                        nextBtn.onclick = () => restartGame();
+                        showPlayerTurnScreen();
+                    };
+                } else {
+                    showSoloResults();
+                }
+            } else {
+                showEndScreen(T[state.currentLanguage].timesUp);
+                saveToLeaderboard(state.currentUser, state.currentGameMode, state.score);
+                playSound('failSound');
+            }
+        };
+
+        const showEndScreen = title => {
+            $('end-title').textContent = title;
+            $('final-score').textContent = state.score;
+            $('final-correct').textContent = state.correctCount;
+            $('final-streak').textContent = state.maxStreak;
+
+            // Stars
+            let stars = '⭐';
+            if (state.score >= 150) stars = '⭐⭐⭐';
+            else if (state.score >= 75) stars = '⭐⭐';
+            $('stars-display').textContent = stars;
+
+            // Message
+            const msgs = [
+                [150, '🎉 Xuất sắc! Bạn là bậc thầy cảm xúc!'],
+                [100, '🌟 Tuyệt vời! Bạn thật giỏi!'],
+                [60, '👍 Không tệ! Cố gắng lần sau nhé!'],
+                [0, '💪 Tập luyện thêm, bạn sẽ làm được!']
+            ];
+            const msg = msgs.find(([s]) => state.score >= s);
+            $('end-message').textContent = msg ? msg[1] : '';
+
+            triggerConfetti();
+            showScreen('end-screen');
+        };
+
+        const goToMenu = () => {
+            state.gameRunning = false;
+            clearInterval(state.timerInterval);
+            clearInterval(state.countdownInterval);
+            window.speechSynthesis.cancel();
+            $('timer-val').style.color = '';
+            const m = $('bgMusic'); if (m) { m.pause(); m.currentTime = 0; }
+            $('countdown-overlay').classList.remove('show');
+            showScreen('menu-screen');
+        };
+
+        const restartGame = () => {
+            if (state.isSoloMode) restartSolo();
+            else startGame(state.currentGameMode, state.currentGameDuration);
+        };
+
+        // ===== STREAK =====
+        const updateStreakBadge = () => {
+            const badge = $('streak-badge');
+            if (state.streak >= 2) {
+                badge.textContent = `🔥 x${state.streak}`;
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+        };
+
+        // ===== CONFETTI =====
+        const triggerConfetti = () => {
+            if (!state.settings.confetti || typeof confetti !== 'function') return;
+            confetti({ particleCount: 180, spread: 80, origin: { y: 0.6 }, colors: ['#FF6B9D', '#00C9A7', '#FFD93D', '#A855F7'] });
+        };
+
+        const triggerSmallConfetti = () => {
+            if (typeof confetti !== 'function') return;
+            confetti({ particleCount: 60, spread: 50, origin: { y: 0.5 }, scalar: 0.8 });
+        };
+
+        // ===== FACE DETECTION =====
+        const onFaceResults = results => {
+            if (!state.gameRunning || state.gamePaused || state.isScored) return;
+
+            const elapsed = Date.now() - state.lastQuestionTime;
+            const progress = Math.max(0, 100 - (elapsed / state.questionTime * 100));
+            $('progress-bar').style.width = `${progress}%`;
+
+            if (elapsed >= state.questionTime) { nextQuestion(true); return; }
+
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                const lm = results.multiFaceLandmarks[0];
+                const mouthWidth = Math.abs(lm[61].x - lm[291].x);
+                const mouthHeight = Math.abs(lm[13].y - lm[14].y);
+                const eyeL = Math.abs(lm[159].y - lm[145].y);
+                const eyeR = Math.abs(lm[386].y - lm[374].y);
+                const avgEye = (eyeL + eyeR) / 2;
+                const browL = Math.abs(lm[70].y - lm[159].y);
+                const browR = Math.abs(lm[300].y - lm[386].y);
+                const avgBrow = (browL + browR) / 2;
+                const mouthCurvature = ((lm[61].y + lm[291].y) / 2) - ((lm[13].y + lm[14].y) / 2);
+
+                let detected = false;
+                const e = state.currentEmotion;
+                const diff = state.settings.difficulty;
+                const factor = diff === 'easy' ? 0.85 : diff === 'hard' ? 1.15 : 1.0;
+
+                switch (e) {
+                    case 'Happy': detected = mouthWidth > 0.13 * factor || mouthCurvature > 0.01 * factor; break;
+                    case 'Surprise': detected = mouthHeight > 0.045 * factor && avgEye > 0.025 * factor; break;
+                    case 'Silly': detected = mouthHeight > 0.04 * factor || mouthWidth > 0.16 * factor; break;
+                    case 'Angry': detected = avgBrow < 0.05 / factor && mouthWidth < 0.12 / factor; break;
+                    case 'Sad': detected = mouthCurvature < -0.005 * factor; break;
+                    case 'Fear': detected = mouthHeight > 0.03 * factor && avgEye > 0.03 * factor; break;
+                    case 'Disgust': detected = avgBrow < 0.045 / factor && mouthWidth < 0.1 / factor; break;
+                    case 'Love': detected = avgEye < 0.02 / factor && mouthWidth > 0.12 * factor; break;
+                    case 'Neutral': detected = mouthHeight < 0.02 && mouthWidth < 0.13 && avgBrow > 0.05; break;
+                }
+
+                if (detected) {
+                    state.isScored = true;
+                    state.streak++;
+                    state.maxStreak = Math.max(state.maxStreak, state.streak);
+                    state.correctCount++;
+
+                    const bonus = state.streak >= 3 ? 2 : state.streak >= 2 ? 1.5 : 1;
+                    const pts = Math.floor(15 * bonus);
+                    state.score += pts;
+                    $('score-val').textContent = state.score;
+
+                    // Visual feedback
+                    const flash = $('success-flash');
+                    flash.classList.add('active');
+                    setTimeout(() => flash.classList.remove('active'), 300);
+
+                    // Score popup
+                    const popup = document.createElement('div');
+                    popup.className = 'score-popup';
+                    popup.textContent = `+${pts}${bonus > 1 ? ' 🔥' : ''}`;
+                    $('cell-video') ? document.querySelector('.cell-video').appendChild(popup) : document.body.appendChild(popup);
+                    setTimeout(() => popup.remove(), 800);
+
+                    updateStreakBadge();
+                    playSound('correctSound');
+                    stopCurrentTip(); // Dừng gợi ý ngay khi trả lời đúng
+
+                    if (state.streak >= 2) triggerSmallConfetti();
+                    else triggerConfetti();
+
+                    $('progress-bar').style.background = 'linear-gradient(90deg, #00C9A7, #FFD93D)';
+                    setTimeout(() => {
+                        $('progress-bar').style.background = '';
+                        nextQuestion();
+                    }, 700);
+                }
+            }
+        };
+
+        const initAI = () => {
+            $('loading-overlay').classList.add('show');
+            const video = $('input-video');
+            const faceMesh = new FaceMesh({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}` });
+            faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+            faceMesh.onResults(onFaceResults);
+            const camera = new Camera(video, {
+                onFrame: async () => { await faceMesh.send({ image: video }); },
+                width: 1280, height: 720
+            });
+            camera.start().then(() => {
+                setTimeout(() => $('loading-overlay').classList.remove('show'), 1500);
+            }).catch(err => {
+                console.error('Camera error:', err);
+                $('loading-overlay').classList.remove('show');
+                $('emotion-text').textContent = '📷 Cần cho phép camera!';
+            });
+        };
+
+        // ===== SOLO MODE =====
+        const openSoloSetup = () => showScreen('solo-setup-screen');
+        const closeSoloSetup = () => showScreen('menu-screen');
+
+        const startSoloGame = () => {
+            state.player1Name = $('player1-name').value.trim() || 'Bạn 1';
+            state.player2Name = $('player2-name').value.trim() || 'Bạn 2';
+            state.isSoloMode = true;
+            state.currentPlayer = 1;
+            state.playerScores = [0, 0];
+            showPlayerTurnScreen();
+        };
+
+        const showPlayerTurnScreen = () => {
+            $('current-player-display').textContent = state.currentPlayer === 1 ? state.player1Name : state.player2Name;
+            showScreen('player-turn-screen');
+        };
+
+        const startCurrentPlayerTurn = () => {
+            state.score = 0;
+            state.correctCount = 0;
+            state.streak = 0;
+            state.maxStreak = 0;
+            state.gameTime = 30;
+            state.questionTime = { easy: 8000, normal: 5000, hard: 3000 }[state.settings.difficulty] || 5000;
+            runCountdown(() => {
+                state.gameRunning = true;
+                state.gamePaused = false;
+                $('score-val').textContent = '0';
+                $('timer-val').textContent = 30;
+                const badge = $('game-player-name');
+                badge.textContent = state.currentPlayer === 1 ? state.player1Name : state.player2Name;
+                badge.style.display = 'block';
+                showScreen('game-container');
+                $('bgMusic').volume = state.settings.bgVolume;
+                $('bgMusic').play().catch(() => { });
+                nextQuestion();
+                startTimer();
+            });
+        };
+
+        const showSoloResults = () => {
+            $('p1-res-name').textContent = state.player1Name;
+            $('p2-res-name').textContent = state.player2Name;
+            $('p1-res-score').textContent = state.playerScores[0];
+            $('p2-res-score').textContent = state.playerScores[1];
+            const s1 = state.playerScores[0], s2 = state.playerScores[1];
+            if (s1 > s2) $('solo-winner-text').textContent = `🏆 ${state.player1Name} Chiến Thắng!`;
+            else if (s2 > s1) $('solo-winner-text').textContent = `🏆 ${state.player2Name} Chiến Thắng!`;
+            else $('solo-winner-text').textContent = '🤝 Hòa Nhau Rồi!';
+            $('player1-card').classList.toggle('winner', s1 >= s2);
+            $('player2-card').classList.toggle('winner', s2 >= s1);
+            saveToLeaderboard(state.player1Name, 'Solo', s1);
+            saveToLeaderboard(state.player2Name, 'Solo', s2);
+            showScreen('solo-result-screen');
+            triggerConfetti();
+        };
+
+        const restartSolo = () => startSoloGame();
+
+        // ===== INIT =====
+        window.addEventListener('DOMContentLoaded', () => {
+            initTTS();
+            loadSettings();
+            updateTranslations();
+            initAI();
+
+            $('vi-btn').onclick = () => setLanguage('vi');
+            $('en-btn').onclick = () => setLanguage('en');
+
+            document.querySelectorAll('.card-mode[data-mode]').forEach(card => {
+                card.onclick = () => startGame(card.dataset.mode, parseInt(card.dataset.time));
+            });
+
+            const startAudio = () => {
+                startMenuMusic();
+                window.removeEventListener('click', startAudio);
+                window.removeEventListener('keydown', startAudio);
+            };
+            window.addEventListener('click', startAudio);
+            window.addEventListener('keydown', startAudio);
+        });
+
+        // Export globals
+        Object.assign(window, {
+            openSettings, closeSettings, openInstructions, closeInstructions,
+            openLeaderboard, closeLeaderboard, clearLeaderboard,
+            toggleMute, handleFileUpload, updateBgVolume, updateSfxVolume,
+            changeTheme, changeDifficulty, changeVoiceLang,
+            setLanguage, togglePause, startGame, goToMenu, restartGame, skipEmotion,
+            openSoloSetup, closeSoloSetup, startSoloGame, startCurrentPlayerTurn, restartSolo
+        });
+    </script>
+</body>
+</html>
